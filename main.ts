@@ -51,6 +51,31 @@ function verifyPunchline(text: string): string[] {
   if (/\b(fun+?y|lol|lmao|haha)\b/i.test(text))
     problems.push("output explains its own joke with a funny-label");
 
+  // One breath: the judge rewards economy, so cap the word count well
+  // below the character gate instead of letting a long line sprawl.
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length > 30)
+    problems.push(`output has ${words.length} words, over the 30-word breath limit`);
+
+  // ASCII only: the gate counts characters, so a stray multi-byte
+  // character would silently change the size column and the tie-break.
+  if (Buffer.byteLength(text, "utf8") !== text.length)
+    problems.push("output is not pure ASCII");
+
+  // No doubled spaces: every word earns its place, including the
+  // whitespace between them.
+  if (/  /.test(text)) problems.push("output has doubled spaces");
+
+  // The turn must hinge on one word: the password the line sets
+  // ("incorrect") has to come back in the router's own reply, so the
+  // setup and the payoff are the same word, not two different jokes.
+  const quoted = text.match(/"([^"]+)"/);
+  if (!quoted) {
+    problems.push("output names no quoted password to turn on");
+  } else if (!text.slice(text.indexOf(quoted[0]) + quoted[0].length).includes(quoted[1])) {
+    problems.push(`the password "${quoted[1]}" never comes back in the payoff`);
+  }
+
   return problems;
 }
 
